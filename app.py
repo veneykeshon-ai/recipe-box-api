@@ -128,6 +128,41 @@ def delete_recipe(recipe_id):
         return jsonify({"error": "recipe not found"}), 404
     return "", 204
 
+@app.route('/login', methods=['POST'])
+def login():
+    data = request.get_json()
+
+    if not data:
+        return jsonify({"error": "Request body must be JSON"}), 400
+
+    username = data.get('username')
+    password = data.get('password')
+
+    if not username or not password:
+        return jsonify({"error": "username and password are required"}), 400
+
+    db = get_db()
+    cursor = db.execute(
+        "SELECT id, username, password_hash FROM users WHERE username = ?",
+        (username,)
+    )
+    user = cursor.fetchone()
+
+    if user is None:
+        # no such username
+        return jsonify({"error": "invalid username or password"}), 401
+
+    stored_hash = user["password_hash"]
+    if not check_password_hash(stored_hash, password):
+        # wrong password
+        return jsonify({"error": "invalid username or password"}), 401
+
+    # success: return safe identity only
+    return jsonify({
+        "id": user["id"],
+        "username": user["username"]
+    }), 200
+
 @app.route('/users', methods=['POST'])
 def register_user():
     data = request.get_json()
